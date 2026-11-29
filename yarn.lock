@@ -3587,7 +3587,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@zthun/crumbtrail-cli@workspace:packages/crumbtrail-cli"
   dependencies:
-    "@zthun/crumbtrail-fs": "npm:^3.0.4"
+    "@zthun/crumbtrail-fs": "npm:^3.0.5"
     "@zthun/janitor-ts-config": "npm:^21.2.8"
     "@zthun/janitor-vite": "npm:^21.2.9"
     "@zthun/lumberjacky-log": "npm:^4.0.13"
@@ -3602,7 +3602,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@zthun/crumbtrail-fs@npm:^3.0.4, @zthun/crumbtrail-fs@workspace:packages/crumbtrail-fs":
+"@zthun/crumbtrail-fs@npm:^3.0.5, @zthun/crumbtrail-fs@workspace:packages/crumbtrail-fs":
   version: 0.0.0-use.local
   resolution: "@zthun/crumbtrail-fs@workspace:packages/crumbtrail-fs"
   dependencies:
@@ -3631,7 +3631,7 @@ __metadata:
     "@nestjs/common": "npm:^12.6.3"
     "@nestjs/core": "npm:^12.6.3"
     "@nestjs/testing": "npm:^12.6.3"
-    "@zthun/crumbtrail-fs": "npm:^3.0.4"
+    "@zthun/crumbtrail-fs": "npm:^3.0.5"
     "@zthun/janitor-ts-config": "npm:^21.2.8"
     "@zthun/janitor-vite": "npm:^21.2.9"
     reflect-metadata: "npm:^0.2.2"
