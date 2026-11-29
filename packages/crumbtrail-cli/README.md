@@ -17,36 +17,41 @@ npm install -g @zthun/crumbtrail-cli
 
 ### Watch a directory
 
-`watch` is the default command. Without a directory option, it watches the
-current working directory.
+`watch` is the default command. It logs additions, file changes, and removals
+after the initial scan. Press Ctrl+C to stop watching.
 
 ```sh
 crumbtrail-cli
 crumbtrail-cli watch --directory /path/to/directory
 ```
 
-Use `-d` as a shorter form of `--directory`. Press Ctrl+C to stop watching.
+| Option                  | Description                                                                    | Default                   |
+| ----------------------- | ------------------------------------------------------------------------------ | ------------------------- |
+| `-d, --directory <dir>` | Directory to watch.                                                            | Current working directory |
+| `-g, --glob <pattern>`  | Repeatable glob option. The CLI currently accepts it but ignores the patterns. | `[]`                      |
+
+To filter logged events programmatically, pass `globs` to the
+[watch job](../crumbtrail-fs/src/job-watch/README.md).
 
 ### Refresh directory listings
 
 The `nudge` command repeatedly reads the target directory's parent directory.
-This can help refresh file change visibility in Docker mounts on non-Linux
-hosts. It refreshes listings rather than modifying directory timestamps.
+This can help file changes become visible in Docker mounts on non-Linux hosts.
 
 ```sh
 crumbtrail-cli nudge --directory /path/to/directory
 crumbtrail-cli nudge --directory /path/to/directory --recursive --every 2000 --silent
 ```
 
-| Option                   | Description                                  | Default                   |
-| ------------------------ | -------------------------------------------- | ------------------------- |
-| `-d, --directory <path>` | Directory to refresh.                        | Current working directory |
-| `--recursive`            | Also scan subdirectories.                    | Disabled                  |
-| `-e, --every <ms>`       | Interval between refreshes, in milliseconds. | `1500`                    |
-| `--silent`               | Suppress log output.                         | Disabled                  |
+| Option                   | Description                                | Default                   |
+| ------------------------ | ------------------------------------------ | ------------------------- |
+| `-d, --directory <path>` | Directory to refresh.                      | Current working directory |
+| `--recursive`            | Also scan subdirectories.                  | Disabled                  |
+| `-e, --every <ms>`       | Delay after each refresh, in milliseconds. | `1500`                    |
+| `--silent`               | Suppress log output.                       | Disabled                  |
 
 Press Ctrl+C to stop nudging. Recursive scans can increase CPU usage in large
 directory trees.
 
-Use `crumbtrail-cli --help`, `crumbtrail-cli watch --help`, or
-`crumbtrail-cli nudge --help` to list commands and options.
+Use `-h` or `--help` to list commands and options. For help with a specific
+command, run `crumbtrail-cli help watch` or `crumbtrail-cli nudge --help`.

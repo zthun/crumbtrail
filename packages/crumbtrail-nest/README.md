@@ -4,12 +4,15 @@ NestJS integration for `@zthun/crumbtrail-fs`. The package provides
 `ZFileSystemModule` and the `ZFileSystemToken` injection token so NestJS
 services can use a file system interface that is easy to replace in tests.
 
+See the [File System Module](./src/file-system/README.md) for the provider and
+injection token exports.
+
 ## Installation
 
-Requires NestJS 11 or 12 (`@nestjs/common >=11 <13`). The underlying
-`@zthun/crumbtrail-fs` package requires Node.js 22.16.0 or later.
+Requires NestJS 11 or 12 (`@nestjs/common >=11 <13`). Use Node.js 22.22.0 or
+later to meet the requirements of `@zthun/crumbtrail-fs` and its dependencies.
 
-Choose npm or Yarn:
+Choose npm or Yarn.
 
 ```sh
 npm install @zthun/crumbtrail-nest
@@ -22,7 +25,7 @@ yarn add @zthun/crumbtrail-nest
 ## Usage
 
 Import `ZFileSystemModule` into the module that provides your service, then
-inject `ZFileSystemToken`:
+inject `ZFileSystemToken`.
 
 ```ts
 import { Inject, Injectable, Module } from "@nestjs/common";
