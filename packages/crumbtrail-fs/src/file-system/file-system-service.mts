@@ -8,80 +8,71 @@ import type { IZFileSystemNode } from "./file-system-node.mjs";
 import { ZFileSystemNodeBuilder } from "./file-system-node.mjs";
 
 /**
- * Represents options for searches.
+ * Controls where a glob search runs and which metadata it loads.
  */
 export interface IZFileSystemSearchOptions {
   /**
-   * The directory to search in.
-   *
-   * If this is not set, then the cwd of the application is used.
+   * The directory to search in. Defaults to the current working directory.
    */
   cwd?: string;
 
   /**
-   * A flag that determines whether or not to load the
-   * file system information.
-   *
-   * This is true by default.
+   * Whether to load timestamps and file sizes. Defaults to true.
    */
   stat?: boolean;
 }
 
 /**
- * Represents options for directory walking.
+ * Controls where an upward search starts, where it stops, and what access it
+ * checks.
  */
 export interface IZFileSystemWalkOptions {
   /**
-   * The starting directory.
-   *
-   * The default is the current working directory
-   *
-   * @see process.cwd for more information.
+   * The starting directory. Defaults to the current working directory.
    */
   start?: string;
 
   /**
-   * The directory to stop at.
-   *
-   * The default is the root of the file system.
+   * The last directory to check. Use an absolute ancestor of `start`.
+   * Defaults to `/`.
    */
   stop?: string;
 
   /**
-   * The type of mode that the path must support in order
-   * to be approved.
-   *
-   * The default is undefined and left up to the node api.
+   * The access mode passed to Node.js `fs.access()`. The default checks
+   * existence.
    */
   mode?: number;
 }
 
 /**
- * Represents a service to enumerate the file system.
+ * Looks up file system metadata and locates files and folders.
  */
 export interface IZFileSystemService {
   /**
-   * Gets information about a node.
+   * Looks up the first result for a path with metadata loaded.
    *
    * @param path -
-   *        The path to get information for.
+   *        The path to look up. It is interpreted as a glob pattern.
    *
    * @returns
-   *        Information about the node.
+   *        A promise that resolves to the first matching node. The Node.js
+   *        implementation resolves to `undefined` when there is no match,
+   *        although the declared type is `IZFileSystemNode`.
    */
   info(path: string): Promise<IZFileSystemNode>;
 
   /**
-   * Reads all nodes that match a pattern.
+   * Finds files and folders that match glob patterns.
    *
    * @param pattern -
-   *        The pattern string to match against or a list
-   *        of patterns to match.
+   *        A glob pattern or an array of glob patterns.
    * @param options -
-   *        The options for the search.
+   *        The starting directory and whether to load metadata.
    *
    * @returns
-   *        A list of path strings that match the given patterns.
+   *        A promise that resolves to matching nodes with absolute paths,
+   *        or an empty array when there are no matches.
    */
   search(
     pattern: string | string[],
@@ -89,38 +80,33 @@ export interface IZFileSystemService {
   ): Promise<IZFileSystemNode[]>;
 
   /**
-   * Walks up a directory tree to search for existence of a given path.
+   * Checks for a path in the starting directory and then in each ancestor
+   * through the stop directory.
    *
    * @param search -
-   *        The path to search for.  This is the candidate folder path that
-   *        may or may not exist somewhere from the start directory all the
-   *        way up the directory tree.
+   *        The relative file or folder path to check at each level. An
+   *        absolute path is checked directly.
    * @param options -
-   *        The given options for the search.
+   *        The starting directory, stop directory, and access mode.
    *
    * @returns
-   *        The fully qualified path to the first path that matches the search
-   *        starting at the options start or the current working directory if not
-   *        specified.  Returns null if no such directory exists.
+   *        A promise that resolves to the first absolute path that passes
+   *        the access check, or `null` if none does.
    *
    * @example
    *
    * ```ts
-   * import { resolve } from 'path'
+   * import { resolve } from "node:path";
+   * import { ZFileSystemService } from "@zthun/crumbtrail-fs";
    *
-   * // Find any folder named .vscode from the current working directory all the way
-   * // up the directory tree.  Returns null if no vscode directory can be found.
    * const service = new ZFileSystemService();
-   * const vscode = service.walk('.vscode');
+   * const vscode = await service.walk(".vscode");
    *
-   * // Walk the directory tree from the current script and find the .config folder.
-   * const config = service.walk('.config', { start: __dirname });
+   * const start = import.meta.dirname;
+   * const config = await service.walk(".config", { start });
    *
-   * // Walk the directory tree from the current script and stop when we reach
-   * // at most 2 directories up.
-   * const start = __dirname;
-   * const stop = resolve(__dirname, '../..');
-   * const file = service.walk('path/to/file.json', { start, stop });
+   * const stop = resolve(start, "../..");
+   * const file = await service.walk("path/to/file.json", { start, stop });
    * ```
    */
   walk(
@@ -130,14 +116,16 @@ export interface IZFileSystemService {
 }
 
 /**
- * Represents a node implementation of a file system service.
+ * Searches the local file system using glob patterns and Node.js access checks.
  */
 export class ZFileSystemService implements IZFileSystemService {
+  /** {@inheritDoc IZFileSystemService.info} */
   public async info(path: string): Promise<IZFileSystemNode> {
     const [file] = await this.search(path);
     return file;
   }
 
+  /** {@inheritDoc IZFileSystemService.search} */
   public async search(
     pattern: string | string[],
     options?: IZFileSystemSearchOptions,
@@ -163,6 +151,7 @@ export class ZFileSystemService implements IZFileSystemService {
     });
   }
 
+  /** {@inheritDoc IZFileSystemService.walk} */
   public async walk(search: string, options?: IZFileSystemWalkOptions) {
     const start = options?.start || cwd();
     const stop = options?.stop || "/";

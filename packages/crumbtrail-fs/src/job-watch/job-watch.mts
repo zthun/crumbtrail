@@ -11,26 +11,24 @@ import type { IZFileSystemNode } from "../file-system/file-system-node.mjs";
 import { ZFileWatch } from "../file-watch/file-watch.mjs";
 
 /**
- * Arguments for the crumbtrail app.
+ * Options for the job that watches a directory and logs changes.
  */
 export interface IZCrumbtrailJobWatchOptions {
   /**
-   * The directory to watch.
-   *
-   * If this is falsy, then the cwd is used.
+   * The directory to watch. Defaults to the current working directory.
    */
   directory?: string;
 
   /**
-   * The list of file globs to watch.
-   *
-   * If this is falsy or empty, then '**' is used.
+   * Glob patterns relative to the directory that filter logged events.
+   * Defaults to `["**"]` when omitted or empty.
    */
   globs?: string[];
 }
 
 /**
- * The root application for the crumbtrail cli.
+ * Watches a directory and logs additions, removals, and file changes whose
+ * paths match the configured globs.
  */
 export class ZCrumbtrailJobWatch {
   private _logger: IZLogger;
@@ -41,30 +39,36 @@ export class ZCrumbtrailJobWatch {
   private _resolve: ((value: number) => void) | undefined;
 
   /**
-   * Gets the entry for a basic information message.
+   * Creates an informational log entry.
    *
+   * @param msg -
+   *        The message to log.
    * @returns
-   *        The log entry for a basic information message.
+   *        The informational log entry.
    */
   public static msg(msg: string): IZLogEntry {
     return new ZLogEntryBuilder().info().message(msg).build();
   }
 
   /**
-   * Gets the message for when a file is added.
+   * Creates an informational log entry for an addition.
    *
+   * @param path -
+   *        The added path.
    * @returns
-   *        The message for when a file is added.
+   *        The addition log entry.
    */
   public static add(path: string): IZLogEntry {
     return new ZLogEntryBuilder().info().message(`Node added: ${path}`).build();
   }
 
   /**
-   * Gets the message for when a file/folder is removed.
+   * Creates a warning log entry for a removal.
    *
+   * @param path -
+   *        The removed path.
    * @returns
-   *        The message for when a file/folder is added.
+   *        The removal log entry.
    */
   public static remove(path: string): IZLogEntry {
     return new ZLogEntryBuilder()
@@ -74,10 +78,12 @@ export class ZCrumbtrailJobWatch {
   }
 
   /**
-   * Gets the message for when a file is updated.
+   * Creates an informational log entry for a file change.
    *
+   * @param path -
+   *        The changed file path.
    * @returns
-   *        The message for when a file is updated.
+   *        The change log entry.
    */
   public static update(path: string): IZLogEntry {
     return new ZLogEntryBuilder()
@@ -87,28 +93,33 @@ export class ZCrumbtrailJobWatch {
   }
 
   /**
-   * Gets the current directory being watched.
+   * Reports the watch path.
    *
    * @returns
-   *        The directory that is watching for events.
+   *        A promise that resolves to the configured path, or `undefined`
+   *        while the job is stopped.
    */
   public watching() {
     return Promise.resolve(this._watch?.path);
   }
 
   /**
-   * Gets the list of globs that filter the directory contents.
+   * Reports the globs that filter logged events.
    *
    * @returns
-   *      The list of globs that filter the directory contents.
+   *        A promise that resolves to a copy of the glob patterns, or
+   *        `undefined` while the job is stopped.
    */
   public globs() {
     return Promise.resolve(this._globs?.slice());
   }
 
   /**
-   * Returns a promise that can be awaited on to
-   * make sure the watch is initialized.
+   * Waits for the current watcher to initialize.
+   *
+   * @returns
+   *        A promise that resolves when the watcher is ready or when no
+   *        watcher is active.
    */
   public async ready() {
     return this._ready;
@@ -125,7 +136,11 @@ export class ZCrumbtrailJobWatch {
   }
 
   /**
-   * Kills the application.
+   * Stops the watcher and completes the active run with exit code zero.
+   *
+   * @returns
+   *        A promise that resolves after the watcher closes and the job state
+   *        is cleared.
    */
   public async kill(): Promise<void> {
     await this._watch?.stop();
@@ -161,13 +176,18 @@ export class ZCrumbtrailJobWatch {
   }
 
   /**
-   * Runs the application.
+   * Starts logging matching file system events.
+   *
+   * Calling this method while the job is active waits for the existing run.
+   * Call {@link ZCrumbtrailJobWatch.ready} after starting to wait for watcher
+   * readiness.
    *
    * @param args -
-   *        The application arguments.
+   *        The directory to watch and globs to filter logged events.
    *
    * @returns
-   *        The process exit code.
+   *        A promise that resolves to zero when
+   *        {@link ZCrumbtrailJobWatch.kill} stops the job.
    */
   public async run(args: IZCrumbtrailJobWatchOptions = {}): Promise<number> {
     if (this._promise) {

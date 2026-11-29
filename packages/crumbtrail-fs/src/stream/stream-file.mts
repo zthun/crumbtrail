@@ -9,44 +9,33 @@ import type { IZStreamRead, IZStreamReadOptions } from "./stream-read.mjs";
 import type { IZStreamWrite, IZStreamWriteOptions } from "./stream-write.mjs";
 
 /**
- * Options for the stream file object.
+ * Configures the in-memory cache for file reads.
  */
 export interface IZStreamFileOptions {
   /**
-   * Cache options.
-   *
-   * A warning that file content caching will take up significant memory
-   * if the file size is too big or the max files is too big.  Make sure
-   * you know what you're doing when you change the default values of this.
+   * Bounds the number and size of cached buffers. Raising either limit can
+   * increase memory usage.
    */
   cache?: {
     /**
-     * Maximum number of bytes a file can be before it will not be cached.
-     * The default is 100 Kib (102400 bytes)
-     *
-     * @default 102400
+     * The largest file size eligible for caching. Defaults to 102,400 bytes
+     * (100 KiB).
      */
     fileSize?: bigint;
     /**
-     * The maximum number of files that are to be cached.  The cache order
-     * is first in, first out.  Set this to 0 to not cache anything. The
-     * default is 1000.
-     *
-     * @default 1000
+     * The maximum number of cached files. Defaults to 1,000. Set to zero
+     * to disable caching. The least recently read entry is evicted first.
      */
     maxFiles?: number;
   };
 }
 
 /**
- * A stream that can read and write to files.
+ * Reads and writes whole files as buffers.
  *
- * This is mostly a wrapper to readFile and writeFile from node, but
- * with some optimizations.
- *
- * First, this class supports file content caching so reading in a file
- * that's under a certain size threshold will store it in memory for
- * later retrieval.
+ * Each instance caches small files by absolute path and checks their
+ * modification times before reusing a buffer. Writing through the instance
+ * invalidates its entry for that path.
  */
 export class ZStreamFile implements IZStreamWrite, IZStreamRead {
   private static readonly FileSizeDefault = 102400; // One Hundred KibiBytes
@@ -58,10 +47,24 @@ export class ZStreamFile implements IZStreamWrite, IZStreamRead {
    * Initializes a new instance of this object.
    *
    * @param options -
-   *        The options for file read and writes.
+   *        The cache settings for this instance.
    */
   public constructor(public readonly options: IZStreamFileOptions = {}) {}
 
+  /**
+   * Reads the entire file, reusing its cached buffer if the modification
+   * time has not advanced.
+   *
+   * @param path -
+   *        A path string, path buffer, or file URL.
+   * @param options -
+   *        The abort signal and open flag passed to Node.js on a cache miss.
+   * @returns
+   *        A promise that resolves to the file contents.
+   * @throws
+   *        The promise rejects if the path cannot be resolved or read, or
+   *        if the underlying file read is aborted.
+   */
   public async read(
     path: PathLike,
     options?: IZStreamReadOptions,
@@ -79,6 +82,20 @@ export class ZStreamFile implements IZStreamWrite, IZStreamRead {
     return this._addToCache(_path, { stats, buffer });
   }
 
+  /**
+   * Creates missing parent directories and writes a buffer to the file,
+   * replacing any existing contents.
+   *
+   * @param path -
+   *        A path string, path buffer, or file URL.
+   * @param options -
+   *        The buffer to write. Defaults to an empty buffer.
+   * @returns
+   *        A promise that resolves to the number of bytes written.
+   * @throws
+   *        The promise rejects if the path cannot be resolved, its parent
+   *        directories cannot be created, or the file cannot be written.
+   */
   public async write(
     path: PathLike,
     { buffer = Buffer.from("") }: IZStreamWriteOptions = {},

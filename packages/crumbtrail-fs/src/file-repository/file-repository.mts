@@ -18,7 +18,7 @@ import {
 import { type IZFileWatch, ZFileWatch } from "../file-watch/file-watch.mjs";
 
 /**
- * Represents a repository for the file system.
+ * A queryable collection of file metadata indexed by absolute path.
  */
 export interface IZFileRepository extends IZDataSource<IZFileSystemNode> {
   /**
@@ -28,18 +28,18 @@ export interface IZFileRepository extends IZDataSource<IZFileSystemNode> {
    *        The fully qualified path to the file.
    *
    * @returns
-   *        The node that represents the file. Returns null if no
-   *        such file exists.
+   *        A promise that resolves to the file node, or `null` if the path
+   *        is absent from the repository.
    */
   get(path: string): Promise<IZFileSystemNode | null>;
 }
 
 /**
- * Represents an implementation of a ZFileRepository that watches
- * a given path scope.
+ * Indexes matching files under a directory and updates the index as files
+ * change.
  *
- * This repository is only concerned about files.  Folders
- * will not be retrieved from this repository.
+ * Call {@link ZFileRepository.initialize} before querying and
+ * {@link ZFileRepository.reset} to stop watching and clear the index.
  */
 export class ZFileRepository implements IZFileRepository {
   private _service: IZFileSystemService = new ZFileSystemService();
@@ -53,34 +53,33 @@ export class ZFileRepository implements IZFileRepository {
   private _update: Subscription | undefined;
 
   /**
-   * Gets the path that this repository is watching.
+   * The configured watch path, or an empty string before initialization or
+   * after reset.
    */
   public get path() {
     return this._path;
   }
 
   /**
-   * Gets the globs matchers that this repository is matching against.
+   * A copy of the configured glob patterns.
    */
   public get globs() {
     return this._globs.slice();
   }
 
   /**
-   * Initializes the repository with the given root and glob filter.
+   * Resets the repository, starts a background scan, and starts watching the
+   * new root.
    *
-   * This will initially scan the file system and setup watches.
-   * If you call this method again, then the repository will be
-   * {@link reset} and a new set of files will be added to the
-   * repository.
+   * Queries wait for the background scan to finish.
    *
    * @param path -
-   *        The root path of the repository.
+   *        The root directory to scan and watch.
    * @param globs -
-   *        The optional relative globs of the repository.  If this is falsy,
-   *        then ** is used.  You can achieve the same kind of operation
-   *        using filters, but filtering out unwanted files frees up the internal
-   *        memory being used.
+   *        Glob patterns relative to the root. Defaults to `["**"]`.
+   *        An empty array indexes no files.
+   * @returns
+   *        A promise that resolves when the watcher is ready.
    */
   public async initialize(path: string, globs: string[] = ["**"]) {
     await this.reset();
@@ -88,14 +87,8 @@ export class ZFileRepository implements IZFileRepository {
     this._path = path;
     this._globs = globs;
 
-    // Note that this all happens in the background and should
-    // only be awaited later.  So the search should not be
-    // required to finish when existing this method.  The only
-    // requirement is that the repository is reset and the path +
-    // glob scope is updated.  Everything beyond here should not
-    // be awaited - it will be awaited later once the caller
-    // tries to retrieve the files using retrieve, get, or
-    // count.
+    // Queries await the initial scan through _nodes. Initialization awaits
+    // watcher readiness.
     const matches = globs.map((g) =>
       this._service.search(g, {
         cwd: path,
@@ -176,15 +169,18 @@ export class ZFileRepository implements IZFileRepository {
         })();
       });
 
-    // Kick off the initial seed operation with an even loop
-    // invocation.
+    // Give the background scan time to advance before starting the watcher.
     await sleep(100);
 
     await this._watcher?.start();
   }
 
   /**
-   * Resets the repository as if it was initially created.
+   * Stops watching, clears the index, and restores the default path and globs.
+   *
+   * @returns
+   *        A promise that resolves when the watcher is closed and the
+   *        repository has been cleared.
    */
   public async reset(): Promise<void> {
     await this._watcher?.stop();
@@ -203,6 +199,7 @@ export class ZFileRepository implements IZFileRepository {
     this._nodes = Promise.resolve(new ZDataSourceStatic<IZFileSystemNode>([]));
   }
 
+  /** {@inheritDoc IZFileRepository.get} */
   public async get(path: string): Promise<IZFileSystemNode | null> {
     const nodes = await this._nodes;
     const items = await nodes.items();
@@ -211,11 +208,27 @@ export class ZFileRepository implements IZFileRepository {
     return firstDefined(null, node);
   }
 
+  /**
+   * Counts indexed files that match a query before pagination.
+   *
+   * @param request -
+   *        The data request used to filter the index.
+   * @returns
+   *        A promise that resolves to the count.
+   */
   public async count(request: IZDataRequest): Promise<number> {
     const source = await this._nodes;
     return source.count(request);
   }
 
+  /**
+   * Retrieves indexed file metadata using a data request.
+   *
+   * @param request -
+   *        The query, including any filters, sorting, and pagination.
+   * @returns
+   *        A promise that resolves to the requested file nodes.
+   */
   public async retrieve(request: IZDataRequest): Promise<IZFileSystemNode[]> {
     const source = await this._nodes;
     return source.retrieve(request);

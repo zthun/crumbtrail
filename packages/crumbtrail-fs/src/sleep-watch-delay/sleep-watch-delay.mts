@@ -1,19 +1,19 @@
 import { sleep } from "@zthun/helpful-fn";
 
 /**
- * The actual delay time that you should wait for a watch
- * operation to pick up your file changes.
+ * The default wait of 1,500 milliseconds used by the watch delay helper
+ * and the directory refresh job.
  */
 export const ZWatchDelay = 1500;
 
 /**
- * Performs a sleep long enough to allow a watch operation
- * to pick up a change.
+ * Waits for {@link ZWatchDelay} milliseconds.
  *
- * You should never really need this.  Where it is useful
- * is for unit testing with IO operations and you want to
- * wait for your write operations to get picked up by
- * a file watch operation.
+ * Use this in file watcher tests to give the polling watcher time to
+ * observe a change.
+ *
+ * @returns
+ *        A promise that resolves after the delay.
  */
 export function sleepWatchDelay() {
   return sleep(ZWatchDelay);

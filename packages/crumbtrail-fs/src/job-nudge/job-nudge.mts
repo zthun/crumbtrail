@@ -10,49 +10,33 @@ import { noop } from "lodash-es";
 import { ZWatchDelay } from "../sleep-watch-delay/sleep-watch-delay.mjs";
 
 /**
- * Options for the nudge command.
+ * Options for repeatedly refreshing directory listings.
  */
 export interface IZCrumbtrailJobNudgeOptions {
   /**
-   * The directory to nudge.
-   *
-   * The default if not specified is the current working directory.
+   * The target directory. Defaults to the current working directory.
    */
   directory?: string;
 
   /**
-   * Whether to nudge recursively.
-   *
-   * Warning:  This can have severe CPU
-   * usage for deep directories.
-   *
-   * Default is false.
+   * Whether to scan subdirectories as well. Defaults to false. Recursive
+   * scans can increase CPU usage in large directory trees.
    */
   recursive?: boolean;
 
   /**
-   * The total number of milliseconds to wait
-   * between nudges.
-   *
-   * Default is {@link ZWatchDelay}
+   * The delay in milliseconds after each refresh. Omit it or pass zero
+   * to use {@link ZWatchDelay}.
    */
   every?: number;
 }
 
 /**
- * An operation to continuously nudge a directory.
+ * Repeatedly reads the target directory's parent listing and optionally
+ * scans its subdirectories.
  *
- * This is a special operation that lists the contents of a targeted parent directory.
- * The main reason for this is to work around an issue when you are running inside of
- * a container and your host is not linux.
- *
- * A lot of times, you will not receive events in this situation for add and update
- * until the virtual file bridge is refreshed by listing the outer directory contents.
- * This command helps to force the bridge to send file change events.  You should
- * only need this if you are running on a non linux host inside a docker container.
- *
- * Run a separate container in the background and just nudge the directory
- * for however long you need.
+ * Refreshing listings can help file changes become visible in container
+ * mounts on non-Linux hosts.
  */
 export class ZCrumbtrailJobNudge {
   private _controller?: AbortController;
@@ -60,10 +44,23 @@ export class ZCrumbtrailJobNudge {
   private _promise?: Promise<number>;
   private readonly _logger: IZLogger;
 
+  /**
+   * Initializes a new instance of this object.
+   *
+   * @param logger -
+   *        The logger that receives refresh activity and warnings.
+   */
   public constructor(logger: IZLogger) {
     this._logger = new ZLoggerContext("ZCrumbtrailNudge", logger);
   }
 
+  /**
+   * Requests that the current refresh loop stop.
+   *
+   * @returns
+   *        A promise that resolves after the current iteration and its delay
+   *        finish, or immediately if no loop is active.
+   */
   public async kill(): Promise<void> {
     this._controller?.abort();
     delete this._controller;
@@ -72,6 +69,17 @@ export class ZCrumbtrailJobNudge {
     delete this._promise;
   }
 
+  /**
+   * Starts a refresh loop, stopping any previous loop on this instance.
+   * Directory listing and scan failures are ignored so later iterations
+   * can retry.
+   *
+   * @param options -
+   *        The target directory, scan depth, and delay between iterations.
+   * @returns
+   *        A promise that resolves to zero when
+   *        {@link ZCrumbtrailJobNudge.kill} stops the loop.
+   */
   public async run(options: IZCrumbtrailJobNudgeOptions = {}): Promise<number> {
     await this.kill();
 

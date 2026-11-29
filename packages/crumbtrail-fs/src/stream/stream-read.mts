@@ -5,20 +5,18 @@ import type { OpenMode, PathLike } from "node:fs";
  */
 export interface IZStreamReadOptions {
   /**
-   * Allows you to cancel the read if it's taking too long.
+   * A signal that can cancel the underlying read.
    */
   signal?: AbortSignal;
 
   /**
-   * The way that node will open the file.
-   *
-   * Default is 'r'
+   * The Node.js file open flag. Defaults to `"r"`.
    */
   flag?: OpenMode;
 }
 
 /**
- * An object that can read from a stream path.
+ * An object that reads buffered contents from a file system path.
  */
 export interface IZStreamRead {
   /**
@@ -30,9 +28,9 @@ export interface IZStreamRead {
    *        Options for the read.
    *
    * @returns
-   *        The buffered data from the path.
+   *        A promise that resolves to the buffered data.
    * @throws
-   *        If the path does not exist or cannot be read.
+   *        The promise rejects if the path cannot be read.
    */
   read(path: PathLike, options?: IZStreamReadOptions): Promise<Buffer>;
 }

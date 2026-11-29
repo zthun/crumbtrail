@@ -12,64 +12,60 @@ import {
 } from "../file-system/file-system-node.mjs";
 
 /**
- * Represents and object that can watch a folder or file on the file system.
+ * Watches a file or directory and exposes changes as observables.
  */
 export interface IZFileWatch {
   /**
    * Starts the watch operation.
+   *
+   * @returns
+   *        A promise that resolves when the watcher is ready.
    */
   start(): Promise<void>;
 
   /**
    * Stops the watch operation.
+   *
+   * @returns
+   *        A promise that resolves when the watcher is closed.
    */
   stop(): Promise<void>;
 
   /**
-   * The stream for files being added.
-   *
-   * This can only occur if the target being watched
-   * is a folder.
+   * Observes files and directories being added.
    *
    * @returns
-   *        The observable that will publish files that
-   *        get added.
+   *        An observable that emits a node for each addition.
    */
   add(): Observable<IZFileSystemNode>;
 
   /**
-   * The stream for files being updated.
-   *
-   * If this watcher points to a folder, then all files
-   * recursively will send when they get updated.  If this
-   * watcher points to a file, then this will only invoke
-   * when the file is updated.
+   * Observes modifications to a watched file or to files under a watched
+   * directory.
    *
    * @returns
-   *        The observable that will publish files and folders
-   *        that are updated.
+   *        An observable that emits a node for each file change.
    */
   update(): Observable<IZFileSystemNode>;
 
   /**
-   * The stream for files and folders being deleted.
-   *
-   * If this watcher points to a folder, then all files under the
-   * folder will be sent through this observable, including the
-   * folder being watched.  If this points to a file, then
-   * this will only receive when the file is unlinked.
+   * Observes deletions of the watched path or entries under a watched
+   * directory.
    *
    * @returns
-   *        The observable that will publish file and folders
-   *        that are unlinked and removed respectively.  Note
-   *        that files and folders streamed this way will not
-   *        have their stats set.
+   *        An observable that emits a node for each deletion. Use the
+   *        absolute path to identify the removed entry. The Node.js watcher
+   *        emits removals without stats and uses the builder's default type.
    */
   remove(): Observable<IZFileSystemNode>;
 }
 
 /**
- * An implementation of the IZFileWatch.
+ * Uses Chokidar polling to watch a file or directory.
+ *
+ * Subscribe before starting the watcher to receive new events as they
+ * arrive. The initial scan is silent. Stop the watcher and unsubscribe
+ * when finished.
  */
 export class ZFileWatch implements IZFileWatch {
   private _add: Subject<IZFileSystemNode> = new Subject<IZFileSystemNode>();
@@ -81,10 +77,16 @@ export class ZFileWatch implements IZFileWatch {
    * Initializes a new instance of this object.
    *
    * @param path -
-   *        The path to watch.
+   *        The file or directory path to watch, stored as `path`.
    */
   public constructor(public readonly path: string) {}
 
+  /**
+   * Closes any existing watcher and starts a new one for the configured path.
+   *
+   * @returns
+   *        A promise that resolves after the initial scan.
+   */
   public async start() {
     await this.stop();
 
@@ -120,19 +122,29 @@ export class ZFileWatch implements IZFileWatch {
     );
   }
 
+  /**
+   * Closes the active watcher. Existing subscriptions can receive events
+   * again after restarting.
+   *
+   * @returns
+   *        A promise that resolves when the watcher is closed.
+   */
   public async stop() {
     await this._watcher?.close();
     delete this._watcher;
   }
 
+  /** {@inheritDoc IZFileWatch.add} */
   public add() {
     return this._add.asObservable();
   }
 
+  /** {@inheritDoc IZFileWatch.update} */
   public update() {
     return this._update.asObservable();
   }
 
+  /** {@inheritDoc IZFileWatch.remove} */
   public remove() {
     return this._remove.asObservable();
   }
