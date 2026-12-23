@@ -1,6 +1,6 @@
 {
   "name": "@zthun/crumbtrail-cli",
-  "version": "3.0.6",
+  "version": "3.0.7",
   "description": "An application for crumbtrail that helps with debugging io issues",
   "author": "Anthony Bonta",
   "license": "MIT",
@@ -23,7 +23,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@zthun/crumbtrail-fs": "^3.0.6",
+    "@zthun/crumbtrail-fs": "^3.0.7",
     "@zthun/lumberjacky-log": "^4.0.15",
     "commander": "^15.1.0"
   },

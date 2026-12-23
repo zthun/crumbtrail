@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.0.7](https://github.com/zthun/crumbtrail/compare/v3.0.6...v3.0.7) (2026-12-23)
+
+**Note:** Version bump only for package @zthun/crumbtrail-fs
+
 ## [3.0.6](https://github.com/zthun/crumbtrail/compare/v3.0.5...v3.0.6) (2026-12-16)
 
 **Note:** Version bump only for package @zthun/crumbtrail-fs
