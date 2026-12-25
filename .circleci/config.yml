@@ -69,17 +69,6 @@ jobs:
               --secret id=GIT_CREDENTIALS,env=GIT_CREDENTIALS \
               --secret id=NPM_ID_TOKEN,env=NPM_ID_TOKEN .
 
-  dockerize:
-    executor: system
-    steps:
-      - checkout
-      - run:
-          command: |
-            export DOCKER_BUILDKIT=1
-            docker login -u $DOCKERHUB_USER -p $DOCKERHUB_PASSWORD
-            docker buildx create --use
-            docker buildx build --target crumbtrail-cli -t zthun/crumbtrail-cli:latest -t zthun/crumbtrail-cli:$(npm show @zthun/crumbtrail-cli version) --progress=plain --platform linux/arm64,linux/amd64 --push .
-
 workflows:
   make:
     jobs:
@@ -102,8 +91,3 @@ workflows:
             branches:
               only:
                 - latest
-      - dockerize:
-          context:
-            - credentials
-          requires:
-            - release
