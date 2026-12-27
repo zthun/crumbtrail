@@ -28,21 +28,21 @@
     "access": "public"
   },
   "dependencies": {
-    "@zthun/helpful-fn": "^11.3.3",
-    "@zthun/helpful-query": "^11.3.3",
-    "@zthun/lumberjacky-log": "^4.0.16",
+    "@zthun/helpful-fn": "^11.3.4",
+    "@zthun/helpful-query": "^11.3.4",
+    "@zthun/lumberjacky-log": "^4.0.17",
     "chokidar": "^6.0.1",
     "fast-glob": "^3.3.3",
-    "glob": "^15.0.10",
+    "glob": "^15.0.15",
     "lodash-es": "^4.18.1",
-    "minimatch": "^11.0.22",
+    "minimatch": "^11.0.27",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
-    "@zthun/janitor-ts-config": "^21.2.8",
-    "@zthun/janitor-vite": "^21.2.13",
+    "@zthun/janitor-ts-config": "^21.3.3",
+    "@zthun/janitor-vite": "^21.3.3",
     "typescript": "^6.0.3",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2",
     "vitest-mock-extended": "^6.0.1"
   },
