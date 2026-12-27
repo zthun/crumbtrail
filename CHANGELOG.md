@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.0.10](https://github.com/zthun/crumbtrail/compare/v3.0.9...v3.0.10) (2026-12-27)
+
+### Bug Fixes
+
+- publish correct version on docker publish ([1a9e46b](https://github.com/zthun/crumbtrail/commit/1a9e46b52c32613165c58ecb16817599b9993912))
+
 ## [3.0.9](https://github.com/zthun/crumbtrail/compare/v3.0.8...v3.0.9) (2026-12-27)
 
 **Note:** Version bump only for package @zthun/crumbtrail
