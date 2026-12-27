@@ -17,7 +17,8 @@
   "scripts": {
     "build": "vite build",
     "start": "node ./dist/main.js",
-    "debug": "tsx src/main.mts"
+    "debug": "tsx src/main.mts",
+    "sync": "janitor sync-docker-to-npm @zthun/crumbtrail-cli"
   },
   "publishConfig": {
     "access": "public"
@@ -28,6 +29,7 @@
     "commander": "^15.1.0"
   },
   "devDependencies": {
+    "@zthun/janitor-cli": "^21.4.1",
     "@zthun/janitor-ts-config": "^21.3.3",
     "@zthun/janitor-vite": "^21.3.3",
     "tsx": "^4.23.16",
